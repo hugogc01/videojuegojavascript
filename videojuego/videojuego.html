@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Mini Geometry Dash</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+        color: white;
+    }
+
+    canvas {
+        background: #222;
+        border: 2px solid #fff;
+    }
+
+    #msg {
+        position: absolute;
+        top: 20px;
+        font-size: 24px;
+        text-align: center;
+        width: 100%;
+    }
+</style>
+
+</head>
+<body>
+
+<div id="msg">Haz click o presiona espacio para saltar</div>
+<canvas id="game" width="800" height="300"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {
+    x: 50,
+    y: 200,
+    size: 30,
+    dy: 0,
+    gravity: 0.7,
+    jumpPower: -12,
+    grounded: true
+};
+
+let obstacles = [];
+let gameOver = false;
+let speed = 5;
+
+// Crear nuevos obstáculos
+function spawnObstacle() {
+    let height = Math.random() * 40 + 30;
+    obstacles.push({
+        x: canvas.width,
+        y: canvas.height - height,
+        width: 20,
+        height: height
+    });
+}
+
+// Saltar
+function jump() {
+    if (player.grounded && !gameOver) {
+        player.dy = player.jumpPower;
+        player.grounded = false;
+    }
+}
+
+// Controles
+document.addEventListener("keydown", e => {
+    if (e.code === "Space") jump();
+});
+
+canvas.addEventListener("mousedown", jump);
+
+// Bucle del juego
+function update() {
+    if (gameOver) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Gravedad
+    player.y += player.dy;
+    player.dy += player.gravity;
+
+    // Suelo
+    if (player.y + player.size >= canvas.height) {
+        player.y = canvas.height - player.size;
+        player.grounded = true;
+    }
+
+    // Dibujar jugador
+    ctx.fillStyle = "#4af";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    // Obstáculos
+    obstacles.forEach((obs, i) => {
+        obs.x -= speed;
+        ctx.fillStyle = "#f44";
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+        // Colisión
+        if (
+            player.x < obs.x + obs.width &&
+            player.x + player.size > obs.x &&
+            player.y < obs.y + obs.height &&
+            player.y + player.size > obs.y
+        ) {
+            gameOver = true;
+            document.getElementById("msg").innerText = "¡Game Over! Recarga para reiniciar";
+        }
+
+        // Eliminar obstáculos pasados
+        if (obs.x + obs.width < 0) {
+            obstacles.splice(i, 1);
+        }
+    });
+
+    // Crear nuevos obstáculos aleatoriamente
+    if (Math.random() < 0.02) {
+        spawnObstacle();
+    }
+
+    requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
